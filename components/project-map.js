@@ -1,46 +1,40 @@
-import React, { useState, useRef } from 'react'
+import React, { useState } from 'react'
 import ReactMapGL, { Layer, Marker, NavigationControl, Popup, Source } from 'react-map-gl'
 import getConfig from 'next/config'
 const { publicRuntimeConfig } = getConfig()
 import { every } from 'lodash'
-import { formatCurrencyWithUnit } from '../lib/util'
+import bbox from '@turf/bbox'
 import Pin from './map-pin'
 
-const ProjectMap = ({ results, setProjectModalProject }) => {
-  const [viewport, setViewport] = useState({
-    latitude: 37.332200,
-    longitude: -121.953907,
-    zoom: 8.5,
-    bearing: 0,
-    pitch: 0
-  })
-  const [popupInfo, setPopupInfo] = useState(null)
-  const mapRef = useRef()
-
-  const onMapClick = event => {
-    const {
-      features,
-      lngLat
-    } = event
-
-    const clickedFeature = features && features.find(f => f.layer.id === 'data');
-
-    if (!clickedFeature || !clickedFeature.properties.projectId) {
-      return
-    }
-
-    const project = results.projects.find(project => project.id === clickedFeature.properties.projectId)
-
-    if (!project) {
-      return
-    }
-
-    setPopupInfo({
-      project,
-      latitude: lngLat[1],
-      longitude: lngLat[0]
-    })
+const ProjectMap = ({ project }) => {
+  if ((!project.fields.Latitude || !project.fields.Longitude) && !project.fields.Geometry) {
+    return null
   }
+
+  const getInitialViewport = () => {
+    if (project.fields.Latitude && project.fields.Longitude) {
+      return {
+        latitude: project.fields.Latitude,
+        longitude: project.fields.Longitude,
+        zoom: 12,
+        bearing: 0,
+        pitch: 0
+      }
+    } else if (project.fields.Geometry) {
+      const geojson = JSON.parse(project.fields.Geometry)
+      const [minLng, minLat, maxLng, maxLat] = bbox(geojson)
+
+      return {
+        latitude: (maxLat + minLat) / 2 ,
+        longitude: (maxLng + minLng) / 2,
+        zoom: 12,
+        bearing: 0,
+        pitch: 0
+      }
+    }
+  }
+
+  const [viewport, setViewport] = useState(getInitialViewport())
 
   const renderMarker = (project, latitude, longitude) => {
     return (
@@ -54,11 +48,6 @@ const ProjectMap = ({ results, setProjectModalProject }) => {
         <Pin
           size={20}
           color="#2D65B1"
-          onClick={() => setPopupInfo({
-            project,
-            latitude,
-            longitude
-          })}
         />
       </Marker>
     )
@@ -146,53 +135,16 @@ const ProjectMap = ({ results, setProjectModalProject }) => {
         width="100%"
         height="100%"
         {...viewport}
-        interactiveLayerIds={["data"]}
         onViewportChange={viewport => setViewport(viewport)}
-        onClick={onMapClick}
-        ref={mapRef}
       >
-        {results.projects.map(renderGeography)}
-        {popupInfo && <Popup
-          offsetTop={-20}
-          latitude={popupInfo.latitude}
-          longitude={popupInfo.longitude}
-          closeButton={true}
-          closeOnClick={false}
-          onClose={() => setPopupInfo(null)}
-          anchor="bottom"
-        >
-          <div className="popup-title">
-            <a
-              href=""
-              onClick={e => {
-                e.preventDefault()
-                setProjectModalProject(popupInfo.project)
-              }}
-            >
-              {popupInfo.project.fields.Name}
-            </a>
-          </div>
-          <div className="popup-stat">
-            Category: {popupInfo.project.fields.Category.fields.Name}
-          </div>
-          <div className="popup-stat">
-            Grantee: {popupInfo.project.fields['Grantee Name']}
-          </div>
-          <div className="popup-stat">
-            Total Amount Awarded: {formatCurrencyWithUnit(popupInfo.project.fields.totalAwardAmount)}
-          </div>
-          <div className="popup-stat">
-            Total Payments: {formatCurrencyWithUnit(popupInfo.project.fields.totalPaymentAmount)}
-          </div>
-        </Popup>}
+        {renderGeography(project)}
         <div className="nav" className="map-nav">
           <NavigationControl onViewportChange={viewport => setViewport(viewport)} />
         </div>
       </ReactMapGL>
       <style jsx>{`
         .map {
-          clear: both;
-          height: 350px;
+          height: 200px;
         }
 
         .map-nav {
@@ -200,11 +152,6 @@ const ProjectMap = ({ results, setProjectModalProject }) => {
           top: 0;
           left: 0;
           padding: 10px;
-        }
-
-        .popup-title {
-          margin-right: 14px;
-          color: #2D65B1;
         }
       `}</style>
     </div>
