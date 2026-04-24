@@ -2,7 +2,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import Alert from 'react-bootstrap/Alert';
 import Table from 'react-bootstrap/Table';
-import { kebabCase, some, orderBy } from 'lodash';
+import { kebabCase, orderBy } from 'lodash';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faFileCsv,
