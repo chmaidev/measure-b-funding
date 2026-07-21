@@ -1,44 +1,62 @@
-# VTA Tax Measures Single Page Application
+# Measure B Funding
 
-## Setup
+Measure B Funding is a web-based project transparency and reporting platform for the Transportation Authority. Built with Next.js and React, it enables the public to explore transportation projects funded through the countywide 2016 Measure B sales tax program. The platform provides searchable and filterable project listings, detailed project pages with funding allocations, contract awards, expenditures, maps, and supporting documents, as well as fiscal year expenditure reporting and interactive dashboards. Content is managed through Airtable, while Algolia powers fast full-text search and Mapbox delivers interactive mapping for project locations.
 
-Requires [node.js](https://nodejs.org/)
+## Local development
 
-On OS X:
+Install dependencies:
 
-    brew install node
+```bash
+npm install
+```
 
+Run the development server:
 
-Install project dependencies:
+```bash
+npm run dev
+```
 
-    npm install
+Build for production:
 
-Setup configurtion by creating a `.env` file in the project root with the following:
+```bash
+npm run build
+```
 
-    AIRTABLE_API_KEY=your-airtable-api-key
-    AIRTABLE_BASE_ID=your-airtable-base-id
-    NEXT_PUBLIC_ALGOLIA_APP_ID=your-algolia-app-id
-    NEXT_PUBLIC_ALGOLIA_SEARCH_API_KEY=your-algolia-search-api-key
-    ALGOLIA_ADMIN_API_KEY=your-algolia-api-key
-    NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN=your-mapbox-access-token
+Start the production server:
 
-## Running locally
+```bash
+npm start
+```
 
-Start the development server:
+## Environment variables
 
-    npm run dev
+The app requires the following environment variables to fetch Airtable data and publish Algolia search data:
 
-Open http://localhost:3000 in your browser
-    
-## Building a staticly compiled version for production
+- `NEXT_PUBLIC_ALGOLIA_APP_ID`
+- `ALGOLIA_ADMIN_API_KEY`
+- `AIRTABLE_BASE_ID`
+- `AIRTABLE_API_KEY`
 
-Follow the setup instructions above, and then run:
+## Search publishing
 
-    npm run build
+Use the included task to publish the project index to Algolia:
 
-## Running in production
+```bash
+npm run publish-search
+```
 
-Runs the built app in production mode:
+This script reads Airtable `Projects` records and updates the Algolia index named `TAX_MEASURES_PROJECTS`.
 
-    npm start
-    
+## Notes
+
+- `next.config.js` enables `images.unoptimized` and ignores TypeScript build errors.
+- Metadata and branding in the app use `Measure B Funding - VTA` as the site title.
+- The homepage aggregates totals for revenue collected, allocations, and expenditures.
+
+## Useful files
+
+- `app/layout.tsx` — site metadata and head setup
+- `app/page.tsx` — home page entry point
+- `lib/api.js` — Airtable data fetchers and cache wrapper
+- `ui/` — user interface components
+- `tasks/publish-search.js` — Algolia search indexing task
